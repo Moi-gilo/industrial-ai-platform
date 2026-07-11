@@ -1,0 +1,23 @@
+# Virtual Environment
+venv/
+
+# Python Cache
+__pycache__/
+
+# Jupyter
+.ipynb_checkpoints/
+
+#  VS COde
+.vscode/
+
+#  Python Compiled Files
+*.pyc
+
+#  System Files
+.DS_Store
+Thumbs.db
+
+#  Cache of pytest
+.pytest_cache/
+
+#  unrevealed file of macOS
