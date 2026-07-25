@@ -1,41 +1,19 @@
-import pandas as pd 
+"""
+load_data.py
 
-df = pd.read_csv("data/ai4i2020.csv")
+load dataset
 
+Author:
+wenjie wang
+"""
 
-'''
-failure_rate = df["Machine failure"].mean()
+import pandas as pd
 
+def load_data(file_path):
+    """
+    Load csv dataset
+    """
 
-print(f"Failure Rate: {failure_rate:.2%}")
+    dataframe = pd.read_csv(file_path)
 
-
-
-print(
-    df.groupby("Machine failure")
-    [
-        "Tool wear [min]"
-    ].mean()
-)
-
-
-print(
-    df.groupby("Machine failure")
-    [
-        "Rotational speed [rpm]"
-    ].mean()
-)
-'''
-
-features = [
-    "Air temperature [K]",
-    "Process temperature [K]",
-    "Rotational speed [rpm]",
-    "Torque [Nm]",
-    "Tool wear [min]"
-]
-
-for feature in features:
-    print("=" * 50)
-    print(feature)
-    print(df.groupby("Machine failure")[feature].mean())
+    return dataframe

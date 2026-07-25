@@ -19,7 +19,16 @@ Version:
 # pd.set_option("display.width", None)
 # pd.set_option("display.max_colwid", None)
 
-def calculate_statistics(df):
+    # exclude_attr =   [
+    #         "Machine failure",
+    #         "TWF",
+    #         "HDF",
+    #         "PWF",
+    #         "OSF",
+    #         "RNF",
+    #         "UDI"
+    #     ]
+def calculate_statistics(df, exclude_attr=None):
     """
     Show all kinds of parameters in dataset
 
@@ -30,15 +39,8 @@ def calculate_statistics(df):
     Returns
     the description of dataset
     """
-    exclude_attr =   [
-            "Machine failure",
-            "TWF",
-            "HDF",
-            "PWF",
-            "OSF",
-            "RNF",
-            "UDI"
-        ]
+    if exclude_attr is None:
+        exclude_attr = []
     statistics = df.describe().drop(columns = exclude_attr, errors = "ignore")
     return statistics
 
