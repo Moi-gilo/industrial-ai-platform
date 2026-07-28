@@ -1,7 +1,7 @@
 Git Management
 Branch
 Current branch:
-master
+main
 ----------
 
 Commit Style
@@ -15,4 +15,4 @@ refactor: split summary module
 
 docs: update sprint journal
 
-Version: v0. 1. 0
+Version: v0.5.0

@@ -1,0 +1,17 @@
+file_name,official_name,label,load_hp,nominal_rpm,sampling_rate_hz,fault_size_in,outer_race_position
+97.mat,Normal_0,normal,0,1797,12000,,
+98.mat,Normal_1,normal,1,1772,12000,,
+99.mat,Normal_2,normal,2,1750,12000,,
+100.mat,Normal_3,normal,3,1730,12000,,
+105.mat,IR007_0,inner_race,0,1797,12000,0.007,
+106.mat,IR007_1,inner_race,1,1772,12000,0.007,
+107.mat,IR007_2,inner_race,2,1750,12000,0.007,
+108.mat,IR007_3,inner_race,3,1730,12000,0.007,
+118.mat,B007_0,ball,0,1797,12000,0.007,
+119.mat,B007_1,ball,1,1772,12000,0.007,
+120.mat,B007_2,ball,2,1750,12000,0.007,
+121.mat,B007_3,ball,3,1730,12000,0.007,
+130.mat,OR007@6_0,outer_race,0,1797,12000,0.007,6_oclock
+131.mat,OR007@6_1,outer_race,1,1772,12000,0.007,6_oclock
+132.mat,OR007@6_2,outer_race,2,1750,12000,0.007,6_oclock
+133.mat,OR007@6_3,outer_race,3,1730,12000,0.007,6_oclock
