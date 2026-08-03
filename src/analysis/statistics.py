@@ -19,15 +19,16 @@ Version:
 # pd.set_option("display.width", None)
 # pd.set_option("display.max_colwid", None)
 
-    # exclude_attr =   [
-    #         "Machine failure",
-    #         "TWF",
-    #         "HDF",
-    #         "PWF",
-    #         "OSF",
-    #         "RNF",
-    #         "UDI"
-    #     ]
+
+# exclude_attr =   [
+#         "Machine failure",
+#         "TWF",
+#         "HDF",
+#         "PWF",
+#         "OSF",
+#         "RNF",
+#         "UDI"
+#     ]
 def calculate_statistics(df, exclude_attr=None):
     """
     Show all kinds of parameters in dataset
@@ -41,8 +42,9 @@ def calculate_statistics(df, exclude_attr=None):
     """
     if exclude_attr is None:
         exclude_attr = []
-    statistics = df.describe().drop(columns = exclude_attr, errors = "ignore")
+    statistics = df.describe().drop(columns=exclude_attr, errors="ignore")
     return statistics
+
 
 def calculate_group_statistics(df, group_column, columns, method):
     """
@@ -55,7 +57,7 @@ def calculate_group_statistics(df, group_column, columns, method):
     columns : list
     method : str
 
-    Return 
+    Return
     ------
     pd.Dataframe
     """
@@ -63,11 +65,16 @@ def calculate_group_statistics(df, group_column, columns, method):
     group_statistics = getattr(group, method)()
     return group_statistics
 
+
 if __name__ == "__main__":
-    import pandas as pd 
+    import pandas as pd
+
     from src.preprocessing.filter import machine_failure_data
+
     df = pd.read_csv("data/ai4i2020.csv")
     failure_df = machine_failure_data(df)
-    reuslt = calculate_group_statistics(failure_df, "Type", ["Torque [Nm]", "Tool wear [min]"], "std")
+    reuslt = calculate_group_statistics(
+        failure_df, "Type", ["Torque [Nm]", "Tool wear [min]"], "std"
+    )
     statistics = calculate_statistics(df)
     print(statistics)

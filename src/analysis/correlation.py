@@ -15,12 +15,13 @@ Created:
 Version:
 0.1.0
 """
-import pandas as pd 
-from src.preprocessing.filter import machine_failure_data
+
+import pandas as pd
 
 # pd.set_option("display.max_columns", None)
 # pd.set_option("display.width", None)
 # pd.set_option("display.max_colwid", None)
+
 
 def calculate_correlation(df):
     """
@@ -34,9 +35,10 @@ def calculate_correlation(df):
     -------
     pd.DataFrame
     """
-    correlation = df.corr(numeric_only = True)
-    
+    correlation = df.corr(numeric_only=True)
+
     return correlation
+
 
 def target_correlation(df, target):
     """
@@ -55,14 +57,9 @@ def target_correlation(df, target):
     target_result = correlation[target]
     return target_result
 
-EXCLUDE_COLUMNS = [
-    "Machine failure",
-    "OSF",
-    "RNF",
-    "HDF",
-    "PWF",
-    "TWF"
-]
+
+EXCLUDE_COLUMNS = ["Machine failure", "OSF", "RNF", "HDF", "PWF", "TWF"]
+
 
 def select_correlation(df, target, exclude_columns, top_n):
     """
@@ -80,12 +77,10 @@ def select_correlation(df, target, exclude_columns, top_n):
     Pd.DataFrame
     """
     target_result = target_correlation(df, target)
-    ranked_result = target_result.sort_values(ascending = False)
+    ranked_result = target_result.sort_values(ascending=False)
     features = ranked_result.drop(exclude_columns, errors="ignore")
     top_features = features.head(top_n)
     return top_features
-
-
 
 
 if __name__ == "__main__":

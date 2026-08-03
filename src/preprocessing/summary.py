@@ -10,11 +10,9 @@ Author:
 wenjie wang
 """
 
+
 def print_summary(
-        quality_result,
-        overview_result,
-        statistics_result,
-        selected_features
+    quality_result, overview_result, statistics_result, selected_features
 ):
     """
     Print all analysis results.

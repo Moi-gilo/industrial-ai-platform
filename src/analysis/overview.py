@@ -1,4 +1,6 @@
 import pandas as pd
+
+
 def dataset_overview(df, target_column):
     """
     Generate a basic overview of the dataset.
@@ -9,15 +11,15 @@ def dataset_overview(df, target_column):
     Returns:
     dict: Dataset overview information.
     """
-    memory_bytes = df.memory_usage(deep = True).sum()
+    memory_bytes = df.memory_usage(deep=True).sum()
     overview = {
         "rows": df.shape[0],
         "columns": df.shape[1],
         "memory_bytes": int(memory_bytes),
-        "memory_mb": float(round(memory_bytes / (1024 ** 2), 2)),
-        "numeric_features": len(df.select_dtypes(include = "number").columns),
-        "categorical_features": len(df.select_dtypes(exclude = "number").columns),
-        "target": target_column
+        "memory_mb": float(round(memory_bytes / (1024**2), 2)),
+        "numeric_features": len(df.select_dtypes(include="number").columns),
+        "categorical_features": len(df.select_dtypes(exclude="number").columns),
+        "target": target_column,
     }
     return overview
 

@@ -15,6 +15,7 @@ Created:
 Version:
 0.1.0
 """
+
 import matplotlib.pyplot as plt
 
 
@@ -25,6 +26,7 @@ def plot_bar(data, title, xlabel, ylabel, filename):
     plt.ylabel(ylabel)
     plt.tight_layout()
     plt.savefig(f"outputs/figures/{filename}")
+
 
 if __name__ == "__main__":
     pass

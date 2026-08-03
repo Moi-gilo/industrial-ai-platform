@@ -15,11 +15,13 @@ Created:
 Version:
 0.1.0
 """
-import pandas as pd 
+
+import pandas as pd
 
 # pd.set_option("display.max_columns", None)
 # pd.set_option("display.width", None)
 # pd.set_option("display.max_colwid", None)
+
 
 def missing_summary(df):
     """
@@ -40,9 +42,10 @@ def missing_summary(df):
     missing_rate = round((total_missing_value / total_cells), 2)
     return {
         "total_missing": int(total_missing_value),
-        "missing_columns" : int((missing_counts > 0).sum()),
-        "missing_rate" : missing_rate
+        "missing_columns": int((missing_counts > 0).sum()),
+        "missing_rate": missing_rate,
     }
+
 
 def duplicate_summary(df):
     """
@@ -62,8 +65,9 @@ def duplicate_summary(df):
     duplicate_rate = round((duplicate_rows / total_rows), 2)
     return {
         "duplicate_rows": int(duplicate_rows),
-        "duplicate_rate": float(duplicate_rate)
+        "duplicate_rate": float(duplicate_rate),
     }
+
 
 def dtype_summary(df):
     """
@@ -79,13 +83,14 @@ def dtype_summary(df):
         Data type summary
     """
     dtypes = df.dtypes.astype(str).to_dict()
-    numeric_columns = len(df.select_dtypes(include = "number").columns)
-    categorical_columns = len(df.select_dtypes(exclude = "number").columns)
+    numeric_columns = len(df.select_dtypes(include="number").columns)
+    categorical_columns = len(df.select_dtypes(exclude="number").columns)
     return {
         "column_dtypes": dtypes,
         "numeric_columns": numeric_columns,
-        "categorical_columns": categorical_columns
+        "categorical_columns": categorical_columns,
     }
+
 
 def quality_summary(df):
     """
@@ -103,11 +108,7 @@ def quality_summary(df):
     missing = missing_summary(df)
     duplicate = duplicate_summary(df)
     dtype = dtype_summary(df)
-    return {
-        "missing": missing,
-        "duplicate": duplicate,
-        "dtype": dtype
-    }
+    return {"missing": missing, "duplicate": duplicate, "dtype": dtype}
 
 
 if __name__ == "__main__":
