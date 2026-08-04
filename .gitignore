@@ -244,3 +244,6 @@ __marimo__/
 
 # raw data
 data/raw/cwru
+
+# Trained model artifacts
+artifacts/models/*.joblib

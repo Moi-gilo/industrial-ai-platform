@@ -2,11 +2,11 @@
 
 An industrial AI project for vibration-based bearing fault diagnosis.
 
-The project currently focuses on building a reliable and leakage-aware feature dataset from the Case Western Reserve University Bearing Data Center dataset.
+The project currently implements a leakage-aware offline machine-learning pipeline for vibration-based bearing fault diagnosis using the Case Western Reserve University Bearing Data Center dataset.
 
 ## Project Status
 
-Current milestone: **V0.8 – Feature Engineering**
+Current milestone: **V1.0 – Machine-Learning Baselines**
 
 The project can currently:
 
@@ -14,12 +14,16 @@ The project can currently:
 - Validate raw signal quality.
 - Divide long signals into overlapping windows.
 - Construct aligned window-level metadata.
-- Split data by motor load to reduce data leakage.
-- Extract time-domain and frequency-domain features.
-- Validate feature quality on the complete dataset.
+- Split complete motor-load groups to reduce data leakage.
+- Extract validated time-domain and frequency-domain features.
+- Prepare explicit train, validation, and test model inputs.
+- Train Dummy, Logistic Regression, and Random Forest classifiers.
+- Compare models using accuracy, balanced accuracy, and macro-F1.
+- Generate confusion matrices and per-class classification reports.
+- Retrain the selected model using the combined training and validation data.
+- Evaluate the final model on the previously untouched test load.
+- Save and reload the fitted model together with its feature and signal-processing metadata.
 - Run automated tests and code-quality checks.
-
-Machine-learning models have not been added yet. They are planned for V1.0.
 
 ## Data Pipeline
 
@@ -43,6 +47,18 @@ FFT and Frequency-Domain Features
 Feature Quality Validation
       ↓
 ML-Ready Feature Dataset
+      ↓
+Train / Validation / Test Model Inputs
+      ↓
+Dummy, Logistic Regression, and Random Forest
+      ↓
+Validation-Based Model Comparison
+      ↓
+Final Logistic Regression Training
+      ↓
+Held-Out Test Evaluation
+      ↓
+Versioned Joblib Model Artifact
 ```
 
 ## Dataset Configuration
@@ -139,7 +155,39 @@ For example:
 | Inner race | 0.2961 | 5.4209 | 2762.32 Hz |
 | Outer race | 0.5858 | 7.7417 | 3249.75 Hz |
 
-These descriptive differences do not guarantee model performance. Generalization will be evaluated using the load-based validation and test sets in later versions.
+These descriptive differences were subsequently evaluated using the load-based validation and test protocol described in the machine-learning results below.
+
+## Machine-Learning Results
+
+Three baseline classifiers were trained using the 0 HP and 1 HP load groups and compared using the 2 HP validation group.
+
+| Model | Accuracy | Balanced accuracy | Macro-F1 |
+|---|---:|---:|---:|
+| Dummy classifier | 0.5728 | 0.2500 | 0.1821 |
+| Logistic Regression | 1.0000 | 1.0000 | 1.0000 |
+| Random Forest | 1.0000 | 1.0000 | 1.0000 |
+
+Logistic Regression was selected because it achieved the same validation performance as Random Forest while providing a simpler, lighter, and more interpretable model.
+
+After model selection, Logistic Regression was retrained using the combined training and validation data:
+
+```text
+Final training windows: 2238
+Held-out test windows:    827
+Test motor load:          3 HP
+```
+
+Final test results:
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 1.0000 |
+| Balanced accuracy | 1.0000 |
+| Macro-F1 | 1.0000 |
+
+All four classes achieved precision, recall, and F1-score values of 1.0 on the held-out test load.
+
+These results demonstrate strong cross-load separation on the current CWRU configuration. They must not be interpreted as evidence of equivalent performance on real factory data. CWRU is a controlled laboratory dataset with artificially introduced faults, and the current evaluation does not measure cross-machine, cross-sensor, or cross-dataset generalization.
 
 ## Project Structure
 
@@ -153,6 +201,14 @@ signal-anomaly-detection/
 │       └── cwru/
 │
 ├── src/
+│   ├── evaluation/
+│   │   └── classification.py
+│   │
+│   ├── models/
+│   │   ├── baselines.py
+│   │   ├── model_dataset.py
+│   │   └── persistence.py
+│   │
 │   ├── analysis/
 │   │   └── feature_quality.py
 │   │
@@ -169,7 +225,8 @@ signal-anomaly-detection/
 │   │   └── cwru.py
 │   │
 │   ├── pipelines/
-│   │   └── cwru_feature_pipeline.py
+│   │   ├── cwru_feature_pipeline.py
+│   │   └── cwru_model_pipeline.py
 │   │
 │   └── preprocessing/
 │       ├── signal_quality.py
@@ -195,6 +252,18 @@ python -m pip install -r requirements-dev.txt
 ```
 
 ## How to Run
+
+Run the complete machine-learning pipeline:
+
+```powershell
+python -m src.pipelines.cwru_model_pipeline
+```
+
+This command trains the baseline models, evaluates the selected classifier, and writes the final model artifact to:
+
+```text
+artifacts/models/cwru_logistic_regression.joblib
+```
 
 Run the complete CWRU feature pipeline:
 
@@ -244,11 +313,20 @@ The current test suite covers:
 - Frequency-domain feature extraction.
 - Batch feature-table construction.
 - Feature quality analysis.
+- Model feature-schema validation.
+- Train, validation, and test model preparation.
+- Dummy classifier training.
+- Logistic Regression scaling and training.
+- Random Forest training.
+- Classification metrics.
+- Confusion-matrix construction.
+- Per-class classification reports.
+- Model artifact save-and-load round trips.
 
 Current expected result:
 
 ```text
-29 passed
+41 passed
 ```
 
 ## Data Limitations
@@ -265,7 +343,7 @@ Current expected result:
 - [x] V0.2 – Initial data-analysis foundation
 - [x] V0.5 – Leakage-aware CWRU window dataset
 - [x] V0.8 – Time-domain and frequency-domain feature pipeline
-- [ ] V1.0 – Machine-learning baseline models
+- [x] V1.0 – Machine-learning baseline models
 - [ ] V1.5 – Deep-learning baseline and detailed evaluation
 - [ ] V2.0 – FastAPI online inference service
 - [ ] V2.5 – Database, alerts, dashboard, Docker, and project documentation
@@ -279,3 +357,5 @@ Current expected result:
 - Pytest
 - Ruff
 - Git
+- Scikit-learn
+- Joblib
