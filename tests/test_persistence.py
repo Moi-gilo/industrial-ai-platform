@@ -4,9 +4,12 @@ import pandas as pd
 from src.models.baselines import (
     train_logistic_regression,
 )
+from src.models.deep_learning import train_raw_signal_mlp
 from src.models.persistence import (
     load_model_artifact,
+    load_raw_signal_model_artifact,
     save_model_artifact,
+    save_raw_signal_model_artifact,
 )
 
 
@@ -84,3 +87,34 @@ def test_model_artifact_round_trip(tmp_path):
         "fault",
         "normal",
     ]
+
+
+def test_raw_signal_model_artifact_round_trip(tmp_path):
+    X_train = np.vstack([np.full((10, 8), -1.0), np.full((10, 8), 1.0)])
+    y_train = pd.Series(["normal"] * 10 + ["fault"] * 10)
+    model = train_raw_signal_mlp(
+        X_train,
+        y_train,
+        hidden_layer_sizes=(4, 2),
+        max_iter=20,
+        early_stopping=False,
+    )
+    artifact_path = tmp_path / "cwru_raw_signal_mlp.joblib"
+
+    saved_path = save_raw_signal_model_artifact(
+        model=model,
+        artifact_path=artifact_path,
+        model_name="raw_signal_mlp",
+        window_size=8,
+        stride=4,
+        sampling_rate_hz=12000,
+        training_config={"hidden_layer_sizes": [4, 2]},
+    )
+    artifact = load_raw_signal_model_artifact(saved_path)
+
+    np.testing.assert_array_equal(
+        artifact["model"].predict(X_train), model.predict(X_train)
+    )
+    assert artifact["artifact_version"] == "1.5"
+    assert artifact["input_kind"] == "raw_signal_window"
+    assert artifact["input_shape"] == [8]

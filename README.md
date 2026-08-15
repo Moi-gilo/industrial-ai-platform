@@ -2,11 +2,11 @@
 
 An industrial AI project for vibration-based bearing fault diagnosis.
 
-The project currently implements a leakage-aware offline machine-learning pipeline for vibration-based bearing fault diagnosis using the Case Western Reserve University Bearing Data Center dataset.
+The project currently implements a leakage-aware offline ML/DL comparison pipeline for vibration-based bearing fault diagnosis using the Case Western Reserve University Bearing Data Center dataset.
 
 ## Project Status
 
-Current milestone: **V1.0 – Machine-Learning Baselines**
+Current milestone: **V1.5 – Deep-Learning Baseline and Detailed Evaluation**
 
 The project can currently:
 
@@ -23,6 +23,12 @@ The project can currently:
 - Retrain the selected model using the combined training and validation data.
 - Evaluate the final model on the previously untouched test load.
 - Save and reload the fitted model together with its feature and signal-processing metadata.
+- Train a class-balanced deep MLP directly from raw 2048-sample signal windows.
+- Compare engineered-feature ML and raw-signal DL under the same load-based protocol.
+- Measure probability quality using log loss, macro ROC-AUC, multiclass Brier score, and expected calibration error.
+- Analyze confidence, prediction margins, entropy, and individual errors.
+- Interpret scaled Logistic Regression coefficients and first-layer MLP input weights.
+- Write a reproducible detailed-evaluation report bundle for later API work.
 - Run automated tests and code-quality checks.
 
 ## Data Pipeline
@@ -58,7 +64,23 @@ Final Logistic Regression Training
       ↓
 Held-Out Test Evaluation
       ↓
-Versioned Joblib Model Artifact
+Versioned Joblib Model Artifacts and Evaluation Reports
+```
+
+V1.5 also branches directly from the aligned raw windows:
+
+```text
+Aligned 2048-Sample Windows
+      ↓
+Training-Fitted StandardScaler
+      ↓
+64 → 32 → 16 ReLU MLP
+      ↓
+Validation ML/DL Comparison
+      ↓
+Final Held-Out Test Evaluation
+      ↓
+Confidence, Calibration, Error, and Weight Analysis
 ```
 
 ## Dataset Configuration
@@ -189,6 +211,30 @@ All four classes achieved precision, recall, and F1-score values of 1.0 on the h
 
 These results demonstrate strong cross-load separation on the current CWRU configuration. They must not be interpreted as evidence of equivalent performance on real factory data. CWRU is a controlled laboratory dataset with artificially introduced faults, and the current evaluation does not measure cross-machine, cross-sensor, or cross-dataset generalization.
 
+## V1.5 ML/DL Comparison
+
+V1.5 compares the selected engineered-feature model with a deep MLP that receives the raw 2048-sample windows. Both models use identical train, validation, and test load groups. Selection is based only on validation Macro-F1; the test comparison is run after the design is frozen and is not used for tuning.
+
+Validation results:
+
+| Model | Accuracy | Balanced accuracy | Macro-F1 | Log loss | Macro ROC-AUC | ECE |
+|---|---:|---:|---:|---:|---:|---:|
+| Logistic Regression + 12 features | 1.0000 | 1.0000 | 1.0000 | 0.0113 | 1.0000 | 0.0112 |
+| Raw-signal MLP | 0.7597 | 0.5783 | 0.5824 | 1.0228 | 0.7695 | 0.2990 |
+
+Held-out 3 HP test results after retraining on train plus validation:
+
+| Model | Accuracy | Balanced accuracy | Macro-F1 | Log loss | Macro ROC-AUC | ECE |
+|---|---:|---:|---:|---:|---:|---:|
+| Logistic Regression + 12 features | 1.0000 | 1.0000 | 1.0000 | 0.0067 | 1.0000 | 0.0066 |
+| Raw-signal MLP | 0.7715 | 0.6006 | 0.5914 | 0.9619 | 0.8034 | 0.1556 |
+
+The raw MLP learned the normal class well but confused fault types, especially inner-race and outer-race faults with ball faults. This contrast is important: the perfect feature-model result depends strongly on the spectral and statistical representation and is not reproduced by an arbitrary high-capacity model trained on raw samples.
+
+Logistic Regression remains the V2.0 deployment candidate because it has higher validation performance, much better probability calibration, and only 52 fitted coefficients and intercepts versus 133,812 MLP parameters.
+
+See [docs/V1.5_Deep_Learning_Detailed_Evaluation.md](docs/V1.5_Deep_Learning_Detailed_Evaluation.md) for the full experiment design and interpretation.
+
 ## Project Structure
 
 ```text
@@ -202,15 +248,19 @@ signal-anomaly-detection/
 │
 ├── src/
 │   ├── evaluation/
-│   │   └── classification.py
+│   │   ├── classification.py
+│   │   └── probability.py
 │   │
 │   ├── models/
 │   │   ├── baselines.py
+│   │   ├── deep_learning.py
 │   │   ├── model_dataset.py
-│   │   └── persistence.py
+│   │   ├── persistence.py
+│   │   └── raw_signal_dataset.py
 │   │
 │   ├── analysis/
-│   │   └── feature_quality.py
+│   │   ├── feature_quality.py
+│   │   └── model_interpretation.py
 │   │
 │   ├── datasets/
 │   │   ├── cwru_dataset.py
@@ -226,7 +276,8 @@ signal-anomaly-detection/
 │   │
 │   ├── pipelines/
 │   │   ├── cwru_feature_pipeline.py
-│   │   └── cwru_model_pipeline.py
+│   │   ├── cwru_model_pipeline.py
+│   │   └── cwru_v1_5_pipeline.py
 │   │
 │   └── preprocessing/
 │       ├── signal_quality.py
@@ -253,7 +304,22 @@ python -m pip install -r requirements-dev.txt
 
 ## How to Run
 
-Run the complete machine-learning pipeline:
+Run the complete V1.5 ML/DL comparison and detailed evaluation:
+
+```powershell
+python -m src.pipelines.cwru_v1_5_pipeline
+```
+
+This writes two reproducible model artifacts:
+
+```text
+artifacts/models/cwru_logistic_regression.joblib
+artifacts/models/cwru_raw_signal_mlp.joblib
+```
+
+Detailed CSV and JSON reports are generated under `outputs/reports/v1_5/`.
+
+Run the earlier V1.0 machine-learning-only pipeline:
 
 ```powershell
 python -m src.pipelines.cwru_model_pipeline
@@ -322,11 +388,18 @@ The current test suite covers:
 - Confusion-matrix construction.
 - Per-class classification reports.
 - Model artifact save-and-load round trips.
+- Raw-signal split validation and alignment.
+- Deep MLP training, probability output, and reproducibility.
+- MLP parameter counting.
+- Probability-input validation and detailed prediction tables.
+- Multiclass probability, calibration, confidence, and error metrics.
+- Logistic coefficient and MLP input-weight interpretation tables.
+- Raw-signal model artifact save-and-load round trips.
 
 Current expected result:
 
 ```text
-41 passed
+51 passed
 ```
 
 ## Data Limitations
@@ -344,7 +417,7 @@ Current expected result:
 - [x] V0.5 – Leakage-aware CWRU window dataset
 - [x] V0.8 – Time-domain and frequency-domain feature pipeline
 - [x] V1.0 – Machine-learning baseline models
-- [ ] V1.5 – Deep-learning baseline and detailed evaluation
+- [x] V1.5 – Deep-learning baseline and detailed evaluation
 - [ ] V2.0 – FastAPI online inference service
 - [ ] V2.5 – Database, alerts, dashboard, Docker, and project documentation
 
