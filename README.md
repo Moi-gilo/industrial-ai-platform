@@ -2,11 +2,11 @@
 
 An industrial AI project for vibration-based bearing fault diagnosis.
 
-The project currently implements a leakage-aware offline ML/DL comparison pipeline for vibration-based bearing fault diagnosis using the Case Western Reserve University Bearing Data Center dataset.
+The project implements a leakage-aware ML/DL comparison pipeline and a validated online inference API for vibration-based bearing fault diagnosis using the Case Western Reserve University Bearing Data Center dataset.
 
 ## Project Status
 
-Current milestone: **V1.5 – Deep-Learning Baseline and Detailed Evaluation**
+Current milestone: **V2.0 – FastAPI Online Inference Service**
 
 The project can currently:
 
@@ -28,7 +28,13 @@ The project can currently:
 - Measure probability quality using log loss, macro ROC-AUC, multiclass Brier score, and expected calibration error.
 - Analyze confidence, prediction margins, entropy, and individual errors.
 - Interpret scaled Logistic Regression coefficients and first-layer MLP input weights.
-- Write a reproducible detailed-evaluation report bundle for later API work.
+- Write a reproducible detailed-evaluation report bundle.
+- Load the selected model once during API startup and fail fast on an invalid artifact.
+- Validate raw signal length, sampling rate, numeric values, and feature compatibility.
+- Reuse the exact offline feature pipeline for single-window and bounded batch inference.
+- Return ordered class probabilities with an explicit in-distribution confidence warning.
+- Expose health, model-contract, prediction, and interactive OpenAPI endpoints.
+- Verify that online predictions match the offline feature-and-model pipeline.
 - Run automated tests and code-quality checks.
 
 ## Data Pipeline
@@ -81,6 +87,22 @@ Validation ML/DL Comparison
 Final Held-Out Test Evaluation
       ↓
 Confidence, Calibration, Error, and Weight Analysis
+```
+
+V2.0 serves the selected feature-based model:
+
+```text
+Raw 2048-Sample JSON Window + 12 kHz Sampling Rate
+      ↓
+Pydantic Request Validation
+      ↓
+Saved Artifact Contract Validation
+      ↓
+The Same 12-Feature Extraction Pipeline Used Offline
+      ↓
+Scaled Logistic Regression Probability Prediction
+      ↓
+Class, Ordered Probabilities, Confidence, and Limitation Warning
 ```
 
 ## Dataset Configuration
@@ -247,6 +269,11 @@ signal-anomaly-detection/
 │       └── cwru/
 │
 ├── src/
+│   ├── api/
+│   │   ├── app.py
+│   │   ├── schemas.py
+│   │   └── service.py
+│   │
 │   ├── evaluation/
 │   │   ├── classification.py
 │   │   └── probability.py
@@ -303,6 +330,41 @@ python -m pip install -r requirements-dev.txt
 ```
 
 ## How to Run
+
+Start the V2.0 inference API from the project root after generating the selected
+model artifact:
+
+```powershell
+python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000
+```
+
+Then open the interactive documentation at:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+The default trusted model artifact is:
+
+```text
+artifacts/models/cwru_logistic_regression.joblib
+```
+
+Set `CWRU_MODEL_ARTIFACT` before starting the server to use a different trusted
+local artifact. Never load an artifact supplied by an API caller because Joblib
+uses pickle-based deserialization.
+
+V2.0 endpoints:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | Confirm that the validated model is loaded and ready. |
+| `GET` | `/model-info` | Inspect sampling rate, window size, features, classes, and limitations. |
+| `POST` | `/predict` | Predict one validated raw vibration window. |
+| `POST` | `/predict/batch` | Predict 1 to 32 independent windows in request order. |
+
+See [docs/V2.0_FastAPI_Online_Inference.md](docs/V2.0_FastAPI_Online_Inference.md)
+for the API contract, architecture, examples, and limitations.
 
 Run the complete V1.5 ML/DL comparison and detailed evaluation:
 
@@ -395,11 +457,17 @@ The current test suite covers:
 - Multiclass probability, calibration, confidence, and error metrics.
 - Logistic coefficient and MLP input-weight interpretation tables.
 - Raw-signal model artifact save-and-load round trips.
+- API startup and health reporting.
+- Public model-contract reporting.
+- Single-window and bounded batch inference.
+- Sampling-rate, signal-length, finite-value, constant-signal, and schema rejection.
+- Fail-fast behavior for a missing model artifact.
+- Exact agreement between online and offline predictions and probabilities.
 
 Current expected result:
 
 ```text
-51 passed
+60 passed
 ```
 
 ## Data Limitations
@@ -418,7 +486,7 @@ Current expected result:
 - [x] V0.8 – Time-domain and frequency-domain feature pipeline
 - [x] V1.0 – Machine-learning baseline models
 - [x] V1.5 – Deep-learning baseline and detailed evaluation
-- [ ] V2.0 – FastAPI online inference service
+- [x] V2.0 – FastAPI online inference service
 - [ ] V2.5 – Database, alerts, dashboard, Docker, and project documentation
 
 ## Technologies
@@ -427,6 +495,10 @@ Current expected result:
 - NumPy
 - Pandas
 - SciPy
+- FastAPI
+- Pydantic
+- Uvicorn
+- HTTPX
 - Pytest
 - Ruff
 - Git
